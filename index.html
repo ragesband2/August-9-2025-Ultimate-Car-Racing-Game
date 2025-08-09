@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Car Racing Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            overflow: hidden;
+            background-color: #000;
+            color: #fff;
+            position: relative;
+        }
+
+        /* Game Container */
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Racing Track */
+        #race-track {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #1a1a1a 0%, #333 50%, #1a1a1a 100%);
+            overflow: hidden;
+        }
+
+        .road {
+            position: absolute;
+            width: 70%;
+            height: 100%;
+            left: 15%;
+            background: #333;
+            border-left: 5px solid #fff;
+            border-right: 5px solid #fff;
+        }
+
+        .road-line {
+            position: absolute;
+            width: 10px;
+            height: 100px;
+            background: #fff;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* Player Car */
+        #player-car {
+            position: absolute;
+            width: 60px;
+            height: 100px;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #e74c3c;
+            border-radius: 10px 10px 5px 5px;
+            z-index: 10;
+            transition: left 0.1s ease;
+        }
+
+        #player-car::before {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 40px;
+            background: #3498db;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 5px;
+        }
+
+        #player-car::after {
+            content: '';
+            position: absolute;
+            width: 50px;
+            height: 20px;
+            background: #2c3e50;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 5px;
+        }
+
+        /* Enemy Cars */
+        .enemy-car {
+            position: absolute;
+            width: 60px;
+            height: 100px;
+            background: #f39c12;
+            border-radius: 10px 10px 5px 5px;
+            z-index: 9;
+        }
+
+        .enemy-car::before {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 40px;
+            background: #9b59b6;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 5px;
+        }
+
+        .enemy-car::after {
+            content: '';
+            position: absolute;
+            width: 50px;
+            height: 20px;
+            background: #2c3e50;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 5px;
+        }
+
+        /* Fuel Items (Heart Emojis) */
+        .fuel-item {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            font-size: 30px;
+            z-index: 8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* HUD Elements */
+        .hud-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Speedometer */
+        .speedometer {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 200px;
+            height: 200px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 50%;
+            border: 3px solid #3498db;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .speed-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #e74c3c;
+        }
+
+        .speed-unit {
+            font-size: 18px;
+            color: #ecf0f1;
+        }
+
+        /* Tachometer */
+        .tachometer {
+            position: absolute;
+            bottom: 20px;
+            right: 240px;
+            width: 150px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 50%;
+            border: 3px solid #2ecc71;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .rpm-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #f1c40f;
+        }
+
+        .rpm-label {
+            font-size: 14px;
+            color: #ecf0f1;
+        }
+
+        /* Fuel Gauge */
+        .fuel-gauge {
+            position: absolute;
+            bottom: 20px;
+            right: 410px;
+            width: 120px;
+            height: 120px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 50%;
+            border: 3px solid #e67e22;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .fuel-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #e67e22;
+        }
+
+        .fuel-label {
+            font-size: 12px;
+            color: #ecf0f1;
+        }
+
+        /* Vehicle Health */
+        .health-bar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 300px;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #e74c3c;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+            transition: width 0.3s ease;
+        }
+
+        .health-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Boost Meter */
+        .boost-meter {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            width: 300px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #3498db;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .boost-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(to right, #3498db, #2980b9);
+            transition: width 0.3s ease;
+        }
+
+        .boost-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Lap Counter */
+        .lap-counter {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #9b59b6;
+            text-align: center;
+        }
+
+        .lap-text {
+            font-size: 14px;
+            color: #ecf0f1;
+        }
+
+        .lap-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #9b59b6;
+        }
+
+        /* Position/Rank */
+        .position-display {
+            position: absolute;
+            top: 100px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #1abc9c;
+            text-align: center;
+        }
+
+        .position-text {
+            font-size: 14px;
+            color: #ecf0f1;
+        }
+
+        .position-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1abc9c;
+        }
+
+        /* Timer */
+        .timer {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #f1c40f;
+            text-align: center;
+        }
+
+        .timer-text {
+            font-size: 14px;
+            color: #ecf0f1;
+        }
+
+        .timer-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #f1c40f;
+        }
+
+        /* Minimap */
+        .minimap {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            width: 200px;
+            height: 200px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #2ecc71;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .minimap-track {
+            position: absolute;
+            width: 80%;
+            height: 80%;
+            top: 10%;
+            left: 10%;
+            border: 2px solid #ecf0f1;
+            border-radius: 50%;
+        }
+
+        .minimap-player {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #e74c3c;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .minimap-enemy {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #f39c12;
+            border-radius: 50%;
+        }
+
+        /* Score Display */
+        .score-display {
+            position: absolute;
+            top: 160px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #e67e22;
+            text-align: center;
+        }
+
+        .score-text {
+            font-size: 14px;
+            color: #ecf0f1;
+        }
+
+        .score-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #e67e22;
+        }
+
+        /* Achievement Popup */
+        .achievement-popup {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: rgba(0, 0, 0, 0.8);
+            border: 3px solid #f1c40f;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            z-index: 200;
+            transition: transform 0.5s ease;
+        }
+
+        .achievement-popup.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .achievement-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #f1c40f;
+            margin-bottom: 10px;
+        }
+
+        .achievement-desc {
+            font-size: 16px;
+            color: #ecf0f1;
+        }
+
+        /* Level Display */
+        .level-display {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #8e44ad;
+            text-align: center;
+        }
+
+        .level-text {
+            font-size: 14px;
+            color: #ecf0f1;
+        }
+
+        .level-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #8e44ad;
+        }
+
+        /* Game Over Screen */
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            display: none;
+        }
+
+        .game-over.show {
+            display: flex;
+        }
+
+        .game-over-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 20px;
+        }
+
+        .game-over-score {
+            font-size: 24px;
+            color: #ecf0f1;
+            margin-bottom: 30px;
+        }
+
+        .restart-btn {
+            padding: 15px 30px;
+            background: #3498db;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            background: #2980b9;
+        }
+
+        /* Start Screen */
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 400;
+        }
+
+        .start-screen.hide {
+            display: none;
+        }
+
+        .game-title {
+            font-size: 64px;
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-subtitle {
+            font-size: 24px;
+            color: #ecf0f1;
+            margin-bottom: 50px;
+        }
+
+        .start-btn {
+            padding: 20px 40px;
+            background: #2ecc71;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .start-btn:hover {
+            background: #27ae60;
+        }
+
+        /* Controls Info */
+        .controls-info {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: #ecf0f1;
+        }
+
+        .controls-title {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        .controls-text {
+            font-size: 16px;
+        }
+
+        /* Sound Toggle */
+        .sound-toggle {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #3498db;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 150;
+        }
+
+        .sound-icon {
+            font-size: 24px;
+            color: #3498db;
+        }
+
+        /* AI Voice Indicator */
+        .ai-voice-indicator {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 2px solid #9b59b6;
+            display: none;
+        }
+
+        .ai-voice-indicator.active {
+            display: block;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+
+        .ai-voice-text {
+            font-size: 14px;
+            color: #9b59b6;
+        }
+
+        /* Level Up Animation */
+        .level-up-animation {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 72px;
+            font-weight: bold;
+            color: #f1c40f;
+            text-shadow: 0 0 10px #f1c40f, 0 0 20px #f1c40f, 0 0 30px #f1c40f;
+            z-index: 250;
+            display: none;
+            animation: levelUpPulse 2s ease-in-out;
+        }
+
+        @keyframes levelUpPulse {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+
+        /* Fuel Collection Animation */
+        .fuel-collected {
+            position: absolute;
+            font-size: 24px;
+            font-weight: bold;
+            color: #e74c3c;
+            z-index: 250;
+            animation: fuelCollected 1s ease-out forwards;
+        }
+
+        @keyframes fuelCollected {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Start Screen -->
+        <div class="start-screen" id="start-screen">
+            <h1 class="game-title">ULTIMATE RACING</h1>
+            <p class="game-subtitle">100 Levels of High-Speed Action</p>
+            <button class="start-btn" id="start-btn">START GAME</button>
+            <div class="controls-info">
+                <h3 class="controls-title">CONTROLS</h3>
+                <p class="controls-text">Arrow Keys or A/D - Move Left/Right | Space - Boost</p>
+                <p class="controls-text">Collect ❤️ to refuel your car!</p>
+            </div>
+        </div>
+
+        <!-- Racing Track -->
+        <div id="race-track">
+            <div class="road" id="road"></div>
+            <div id="player-car"></div>
+        </div>
+
+        <!-- Level Up Animation -->
+        <div class="level-up-animation" id="level-up-animation">LEVEL UP!</div>
+
+        <!-- HUD Container -->
+        <div class="hud-container">
+            <!-- Vehicle Health -->
+            <div class="health-bar">
+                <div class="health-fill" id="health-fill"></div>
+                <div class="health-text" id="health-text">100%</div>
+            </div>
+
+            <!-- Boost Meter -->
+            <div class="boost-meter">
+                <div class="boost-fill" id="boost-fill"></div>
+                <div class="boost-text" id="boost-text">BOOST: 100%</div>
+            </div>
+
+            <!-- Lap Counter -->
+            <div class="lap-counter">
+                <div class="lap-text">LAP</div>
+                <div class="lap-value" id="lap-value">1/3</div>
+            </div>
+
+            <!-- Position/Rank -->
+            <div class="position-display">
+                <div class="position-text">POSITION</div>
+                <div class="position-value" id="position-value">1/5</div>
+            </div>
+
+            <!-- Timer -->
+            <div class="timer">
+                <div class="timer-text">TIME</div>
+                <div class="timer-value" id="timer-value">60</div>
+            </div>
+
+            <!-- Level Display -->
+            <div class="level-display">
+                <div class="level-text">LEVEL</div>
+                <div class="level-value" id="level-value">1</div>
+            </div>
+
+            <!-- Score Display -->
+            <div class="score-display">
+                <div class="score-text">SCORE</div>
+                <div class="score-value" id="score-value">0</div>
+            </div>
+
+            <!-- Minimap -->
+            <div class="minimap">
+                <div class="minimap-track"></div>
+                <div class="minimap-player" id="minimap-player"></div>
+            </div>
+
+            <!-- Speedometer -->
+            <speedometer>
+                <div class="speed-value" id="speed-value">0</div>
+                <div class="speed-unit">KM/H</div>
+            </speedometer>
+
+            <!-- Tachometer -->
+            <div class="tachometer">
+                <div class="rpm-value" id="rpm-value">0</div>
+                <div class="rpm-label">x100 RPM</div>
+            </div>
+
+            <!-- Fuel Gauge -->
+            <div class="fuel-gauge">
+                <div class="fuel-value" id="fuel-value">100</div>
+                <div class="fuel-label">FUEL %</div>
+            </div>
+
+            <!-- Achievement Popup -->
+            <div class="achievement-popup" id="achievement-popup">
+                <div class="achievement-title" id="achievement-title">Achievement Unlocked!</div>
+                <div class="achievement-desc" id="achievement-desc">Description</div>
+            </div>
+
+            <!-- Sound Toggle -->
+            <div class="sound-toggle" id="sound-toggle">
+                <div class="sound-icon" id="sound-icon">🔊</div>
+            </div>
+
+            <!-- AI Voice Indicator -->
+            <div class="ai-voice-indicator" id="ai-voice-indicator">
+                <div class="ai-voice-text">AI Voice Active</div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div class="game-over" id="game-over">
+            <h2 class="game-over-title">GAME OVER</h2>
+            <p class="game-over-score" id="game-over-score">Your Score: 0</p>
+            <button class="restart-btn" id="restart-btn">RESTART</button>
+        </div>
+    </div>
+
+    <script>
+        // Game Variables
+        const gameContainer = document.getElementById('game-container');
+        const raceTrack = document.getElementById('race-track');
+        const road = document.getElementById('road');
+        const playerCar = document.getElementById('player-car');
+        const startScreen = document.getElementById('start-screen');
+        const startBtn = document.getElementById('start-btn');
+        const gameOverScreen = document.getElementById('game-over');
+        const restartBtn = document.getElementById('restart-btn');
+        const soundToggle = document.getElementById('sound-toggle');
+        const soundIcon = document.getElementById('sound-icon');
+        const aiVoiceIndicator = document.getElementById('ai-voice-indicator');
+        const levelUpAnimation = document.getElementById('level-up-animation');
+
+        // HUD Elements
+        const healthFill = document.getElementById('health-fill');
+        const healthText = document.getElementById('health-text');
+        const boostFill = document.getElementById('boost-fill');
+        const boostText = document.getElementById('boost-text');
+        const lapValue = document.getElementById('lap-value');
+        const positionValue = document.getElementById('position-value');
+        const timerValue = document.getElementById('timer-value');
+        const levelValue = document.getElementById('level-value');
+        const scoreValue = document.getElementById('score-value');
+        const speedValue = document.getElementById('speed-value');
+        const rpmValue = document.getElementById('rpm-value');
+        const fuelValue = document.getElementById('fuel-value');
+        const achievementPopup = document.getElementById('achievement-popup');
+        const achievementTitle = document.getElementById('achievement-title');
+        const achievementDesc = document.getElementById('achievement-desc');
+        const gameOverScore = document.getElementById('game-over-score');
+        const minimapPlayer = document.getElementById('minimap-player');
+
+        // Game State
+        let gameStarted = false;
+        let gamePaused = false;
+        let gameOver = false;
+        let soundEnabled = true;
+        let level = 1;
+        let score = 0;
+        let health = 100;
+        let boost = 100;
+        let fuel = 100;
+        let speed = 0;
+        let maxSpeed = 180;
+        let rpm = 0;
+        let lap = 1;
+        let maxLaps = 3;
+        let position = 1;
+        let totalCars = 5;
+        let gameTime = 0;
+        let levelTime = 60; // Time per level in seconds
+        let gameInterval;
+        let roadLineInterval;
+        let enemyCarInterval;
+        let fuelInterval;
+        let fuelItemInterval;
+        let gameTimerInterval;
+        let boostInterval;
+        let playerPosition = 50; // percentage from left
+        let keys = {};
+        let roadLines = [];
+        let enemyCars = [];
+        let minimapEnemies = [];
+        let fuelItems = [];
+        let achievements = [];
+        let voiceMessages = [
+            "Welcome to Ultimate Racing!",
+            "Great start! Keep going!",
+            "Watch out for other cars!",
+            "Boost activated!",
+            "Fuel is running low!",
+            "Your car is damaged!",
+            "Level completed!",
+            "New personal best!",
+            "You're on fire!",
+            "Amazing driving skills!",
+            "Time is running out!",
+            "Level up! Keep racing!",
+            "Fuel collected! Keep racing!"
+        ];
+
+        // Sound Effects
+        const sounds = {
+            engine: new Audio(),
+            boost: new Audio(),
+            crash: new Audio(),
+            fuel: new Audio(),
+            achievement: new Audio(),
+            levelUp: new Audio(),
+            gameOver: new Audio(),
+            timerWarning: new Audio(),
+            fuelCollect: new Audio()
+        };
+
+        // Initialize sounds with placeholder URLs
+        // In a real implementation, you would replace these with actual sound files
+        sounds.engine.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+        sounds.boost.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+        sounds.crash.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+        sounds.fuel.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+        sounds.achievement.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+        sounds.levelUp.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+        sounds.gameOver.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+        sounds.timerWarning.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+        sounds.fuelCollect.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+
+        // Event Listeners
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', restartGame);
+        soundToggle.addEventListener('click', toggleSound);
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            
+            if (e.key === ' ' && gameStarted && !gameOver && boost > 0) {
+                activateBoost();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Functions
+        function startGame() {
+            startScreen.classList.add('hide');
+            gameStarted = true;
+            resetGame();
+            initGame();
+            playVoiceMessage(0); // Welcome message
+        }
+
+        function resetGame() {
+            level = 1;
+            score = 0;
+            health = 100;
+            boost = 100;
+            fuel = 100;
+            speed = 0;
+            rpm = 0;
+            lap = 1;
+            position = 1;
+            gameTime = 0;
+            levelTime = 60; // Reset level time
+            playerPosition = 50;
+            updateHUD();
+        }
+
+        function initGame() {
+            // Create road lines
+            createRoadLines();
+            
+            // Start game intervals
+            gameInterval = setInterval(updateGame, 50);
+            roadLineInterval = setInterval(moveRoadLines, 50);
+            enemyCarInterval = setInterval(createEnemyCar, 2000 - (level * 15)); // Increase difficulty with level
+            fuelInterval = setInterval(decreaseFuel, 1000);
+            fuelItemInterval = setInterval(createFuelItem, 5000 - (level * 20)); // Create fuel items
+            gameTimerInterval = setInterval(updateTimer, 1000);
+            
+            // Play engine sound
+            if (soundEnabled) {
+                sounds.engine.loop = true;
+                sounds.engine.play();
+            }
+        }
+
+        function updateGame() {
+            if (gameOver || gamePaused) return;
+            
+            // Handle player input
+            if (keys['ArrowLeft'] || keys['a'] || keys['A']) {
+                movePlayerLeft();
+            }
+            
+            if (keys['ArrowRight'] || keys['d'] || keys['D']) {
+                movePlayerRight();
+            }
+            
+            // Update speed and RPM
+            updateSpeed();
+            updateRPM();
+            
+            // Move enemy cars
+            moveEnemyCars();
+            
+            // Move fuel items
+            moveFuelItems();
+            
+            // Check collisions
+            checkCollisions();
+            checkFuelCollection();
+            
+            // Update minimap
+            updateMinimap();
+            
+            // Check level completion
+            checkLevelCompletion();
+            
+            // Check game over conditions
+            checkGameOver();
+            
+            // Update HUD
+            updateHUD();
+        }
+
+        function createRoadLines() {
+            for (let i = 0; i < 20; i++) {
+                const roadLine = document.createElement('div');
+                roadLine.classList.add('road-line');
+                roadLine.style.top = `${i * 100}px`;
+                road.appendChild(roadLine);
+                roadLines.push(roadLine);
+            }
+        }
+
+        function moveRoadLines() {
+            const moveAmount = speed / 10;
+            
+            roadLines.forEach(line => {
+                let currentTop = parseInt(line.style.top);
+                currentTop += moveAmount;
+                
+                if (currentTop > window.innerHeight) {
+                    currentTop = -100;
+                }
+                
+                line.style.top = `${currentTop}px`;
+            });
+        }
+
+        function movePlayerLeft() {
+            if (playerPosition > 15) {
+                playerPosition -= 1;
+                playerCar.style.left = `${playerPosition}%`;
+            }
+        }
+
+        function movePlayerRight() {
+            if (playerPosition < 85) {
+                playerPosition += 1;
+                playerCar.style.left = `${playerPosition}%`;
+            }
+        }
+
+        function updateSpeed() {
+            // Gradually increase speed to max
+            if (speed < maxSpeed) {
+                speed += 0.5;
+            }
+            
+            // Decrease speed if fuel is low
+            if (fuel < 20) {
+                maxSpeed = 100;
+            } else if (fuel < 50) {
+                maxSpeed = 140;
+            } else {
+                maxSpeed = 180 + (level * 2); // Increase max speed with level
+            }
+            
+            speedValue.textContent = Math.floor(speed);
+        }
+
+        function updateRPM() {
+            // RPM is based on speed with some randomness
+            rpm = Math.floor((speed / maxSpeed) * 80) + Math.floor(Math.random() * 10);
+            rpmValue.textContent = rpm;
+        }
+
+        function createEnemyCar() {
+            if (gameOver || gamePaused) return;
+            
+            const enemyCar = document.createElement('div');
+            enemyCar.classList.add('enemy-car');
+            
+            // Random position on the road
+            const position = 15 + Math.random() * 70;
+            enemyCar.style.left = `${position}%`;
+            enemyCar.style.top = '-100px';
+            
+            // Random color
+            const colors = ['#f39c12', '#9b59b6', '#3498db', '#2ecc71', '#e74c3c'];
+            enemyCar.style.background = colors[Math.floor(Math.random() * colors.length)];
+            
+            raceTrack.appendChild(enemyCar);
+            enemyCars.push({
+                element: enemyCar,
+                position: position,
+                speed: 50 + Math.random() * (speed * 0.8),
+                passed: false
+            });
+            
+            // Create minimap enemy
+            const minimapEnemy = document.createElement('div');
+            minimapEnemy.classList.add('minimap-enemy');
+            document.querySelector('.minimap').appendChild(minimapEnemy);
+            minimapEnemies.push(minimapEnemy);
+        }
+
+        function createFuelItem() {
+            if (gameOver || gamePaused) return;
+            
+            const fuelItem = document.createElement('div');
+            fuelItem.classList.add('fuel-item');
+            fuelItem.textContent = '❤️';
+            
+            // Random position on the road
+            const position = 20 + Math.random() * 60;
+            fuelItem.style.left = `${position}%`;
+            fuelItem.style.top = '-50px';
+            
+            raceTrack.appendChild(fuelItem);
+            fuelItems.push({
+                element: fuelItem,
+                position: position,
+                speed: speed * 0.7
+            });
+        }
+
+        function moveEnemyCars() {
+            enemyCars.forEach((enemy, index) => {
+                let currentTop = parseInt(enemy.element.style.top);
+                currentTop += enemy.speed / 10;
+                enemy.element.style.top = `${currentTop}px`;
+                
+                // Check if enemy car passed the player
+                if (!enemy.passed && currentTop > window.innerHeight / 2) {
+                    enemy.passed = true;
+                    if (position < totalCars) {
+                        position++;
+                        playVoiceMessage(2); // "Watch out for other cars!"
+                    }
+                }
+                
+                // Remove enemy cars that are off screen
+                if (currentTop > window.innerHeight) {
+                    enemy.element.remove();
+                    enemyCars.splice(index, 1);
+                    
+                    // Remove minimap enemy
+                    if (minimapEnemies[index]) {
+                        minimapEnemies[index].remove();
+                        minimapEnemies.splice(index, 1);
+                    }
+                    
+                    // Increase score for passing enemy cars
+                    score += 10;
+                }
+            });
+        }
+
+        function moveFuelItems() {
+            fuelItems.forEach((fuelItem, index) => {
+                let currentTop = parseInt(fuelItem.element.style.top);
+                currentTop += fuelItem.speed / 10;
+                fuelItem.element.style.top = `${currentTop}px`;
+                
+                // Remove fuel items that are off screen
+                if (currentTop > window.innerHeight) {
+                    fuelItem.element.remove();
+                    fuelItems.splice(index, 1);
+                }
+            });
+        }
+
+        function checkCollisions() {
+            const playerRect = playerCar.getBoundingClientRect();
+            
+            enemyCars.forEach(enemy => {
+                const enemyRect = enemy.element.getBoundingClientRect();
+                
+                if (
+                    playerRect.left < enemyRect.right &&
+                    playerRect.right > enemyRect.left &&
+                    playerRect.top < enemyRect.bottom &&
+                    playerRect.bottom > enemyRect.top
+                ) {
+                    // Collision detected
+                    health -= 10;
+                    speed = Math.max(0, speed - 20);
+                    
+                    // Play crash sound
+                    if (soundEnabled) {
+                        sounds.crash.currentTime = 0;
+                        sounds.crash.play();
+                    }
+                    
+                    // Move enemy car away to prevent multiple collisions
+                    enemy.element.style.top = `${window.innerHeight}px`;
+                    
+                    // Update HUD
+                    updateHUD();
+                    
+                    // Play voice message
+                    if (health <= 30) {
+                        playVoiceMessage(5); // "Your car is damaged!"
+                    }
+                }
+            });
+        }
+
+        function checkFuelCollection() {
+            const playerRect = playerCar.getBoundingClientRect();
+            
+            fuelItems.forEach((fuelItem, index) => {
+                const fuelItemRect = fuelItem.element.getBoundingClientRect();
+                
+                if (
+                    playerRect.left < fuelItemRect.right &&
+                    playerRect.right > fuelItemRect.left &&
+                    playerRect.top < fuelItemRect.bottom &&
+                    playerRect.bottom > fuelItemRect.top
+                ) {
+                    // Fuel collection detected
+                    fuel = Math.min(100, fuel + 25); // Refuel by 25%
+                    score += 20; // Add score for collecting fuel
+                    
+                    // Play fuel collection sound
+                    if (soundEnabled) {
+                        sounds.fuelCollect.currentTime = 0;
+                        sounds.fuelCollect.play();
+                    }
+                    
+                    // Create fuel collected animation
+                    const fuelCollected = document.createElement('div');
+                    fuelCollected.classList.add('fuel-collected');
+                    fuelCollected.textContent = '+25 FUEL';
+                    fuelCollected.style.left = `${playerRect.left}px`;
+                    fuelCollected.style.top = `${playerRect.top}px`;
+                    gameContainer.appendChild(fuelCollected);
+                    
+                    // Remove animation after it completes
+                    setTimeout(() => {
+                        fuelCollected.remove();
+                    }, 1000);
+                    
+                    // Remove fuel item
+                    fuelItem.element.remove();
+                    fuelItems.splice(index, 1);
+                    
+                    // Update HUD
+                    updateHUD();
+                    
+                    // Play voice message
+                    playVoiceMessage(12); // "Fuel collected! Keep racing!"
+                    
+                    // Check for fuel collection achievement
+                    if (!achievements.includes('fuel-collector') && fuelItems.length === 0) {
+                        unlockAchievement('fuel-collector', 'Fuel Collector', 'Collect 10 fuel items');
+                    }
+                }
+            });
+        }
+
+        function updateMinimap() {
+            // Update player position on minimap
+            const angle = (gameTime / 100) % 360;
+            const radius = 70;
+            const x = 50 + radius * Math.cos(angle * Math.PI / 180);
+            const y = 50 + radius * Math.sin(angle * Math.PI / 180);
+            minimapPlayer.style.left = `${x}%`;
+            minimapPlayer.style.top = `${y}%`;
+            
+            // Update enemy positions on minimap
+            minimapEnemies.forEach((enemy, index) => {
+                if (enemyCars[index]) {
+                    const enemyAngle = ((gameTime / 100) + (index * 72)) % 360;
+                    const enemyRadius = 70;
+                    const enemyX = 50 + enemyRadius * Math.cos(enemyAngle * Math.PI / 180);
+                    const enemyY = 50 + enemyRadius * Math.sin(enemyAngle * Math.PI / 180);
+                    enemy.style.left = `${enemyX}%`;
+                    enemy.style.top = `${enemyY}%`;
+                }
+            });
+        }
+
+        function decreaseFuel() {
+            if (gameOver || gamePaused) return;
+            
+            // Decrease fuel based on speed
+            fuel -= (speed / maxSpeed) * 2;
+            
+            if (fuel < 0) {
+                fuel = 0;
+            }
+            
+            // Play voice message when fuel is low
+            if (fuel <= 20 && fuel > 18) {
+                playVoiceMessage(4); // "Fuel is running low!"
+            }
+            
+            updateHUD();
+        }
+
+        function activateBoost() {
+            if (boost <= 0) return;
+            
+            // Activate boost
+            boost -= 5;
+            speed = Math.min(maxSpeed * 1.5, speed + 30);
+            
+            // Play boost sound
+            if (soundEnabled) {
+                sounds.boost.currentTime = 0;
+                sounds.boost.play();
+            }
+            
+            // Play voice message
+            playVoiceMessage(3); // "Boost activated!"
+            
+            // Start boost regeneration after a delay
+            if (!boostInterval) {
+                boostInterval = setInterval(regenerateBoost, 200);
+            }
+        }
+
+        function regenerateBoost() {
+            if (boost < 100) {
+                boost += 0.5;
+            } else {
+                clearInterval(boostInterval);
+                boostInterval = null;
+            }
+            
+            updateHUD();
+        }
+
+        function updateTimer() {
+            if (gameOver || gamePaused) return;
+            
+            gameTime++;
+            levelTime--;
+            
+            // Update timer display
+            timerValue.textContent = levelTime;
+            
+            // Change timer color when time is running out
+            if (levelTime <= 10) {
+                timerValue.style.color = '#e74c3c';
+                
+                // Play warning sound
+                if (soundEnabled && levelTime <= 10) {
+                    sounds.timerWarning.currentTime = 0;
+                    sounds.timerWarning.play();
+                }
+                
+                // Play voice message
+                if (levelTime === 10) {
+                    playVoiceMessage(10); // "Time is running out!"
+                }
+            } else {
+                timerValue.style.color = '#f1c40f';
+            }
+        }
+
+        function checkLevelCompletion() {
+            // Level completion when timer runs out
+            if (levelTime <= 0) {
+                completeLevel();
+            }
+        }
+
+        function completeLevel() {
+            // Play level up sound
+            if (soundEnabled) {
+                sounds.levelUp.currentTime = 0;
+                sounds.levelUp.play();
+            }
+            
+            // Show level up animation
+            levelUpAnimation.style.display = 'block';
+            setTimeout(() => {
+                levelUpAnimation.style.display = 'none';
+            }, 2000);
+            
+            // Increase level
+            level++;
+            
+            // Reset level timer
+            levelTime = 60;
+            
+            // Add bonus score for completing level
+            score += 100 * level;
+            
+            // Reset lap counter
+            lap = 1;
+            
+            // Play voice message
+            playVoiceMessage(11); // "Level up! Keep racing!"
+            
+            // Check for achievements
+            if (level === 10 && !achievements.includes('level-10')) {
+                unlockAchievement('level-10', 'Speed Demon', 'Reach level 10');
+            }
+            
+            if (level === 50 && !achievements.includes('level-50')) {
+                unlockAchievement('level-50', 'Racing Legend', 'Reach level 50');
+            }
+            
+            if (level === 100 && !achievements.includes('level-100')) {
+                unlockAchievement('level-100', 'Ultimate Racer', 'Complete all 100 levels');
+            }
+            
+            // Increase difficulty
+            clearInterval(enemyCarInterval);
+            enemyCarInterval = setInterval(createEnemyCar, 2000 - (level * 15));
+            
+            // Reset fuel and health for new level
+            fuel = 100;
+            health = Math.min(100, health + 50); // Restore some health
+            
+            // Update HUD
+            updateHUD();
+            
+            // Check if player completed all 100 levels
+            if (level > 100) {
+                endGame(true); // Pass true to indicate game completed
+            }
+        }
+
+        function checkGameOver() {
+            if (health <= 0 || fuel <= 0) {
+                endGame();
+            }
+        }
+
+        function endGame(completed = false) {
+            gameOver = true;
+            
+            // Clear intervals
+            clearInterval(gameInterval);
+            clearInterval(roadLineInterval);
+            clearInterval(enemyCarInterval);
+            clearInterval(fuelInterval);
+            clearInterval(fuelItemInterval);
+            clearInterval(gameTimerInterval);
+            if (boostInterval) {
+                clearInterval(boostInterval);
+            }
+            
+            // Stop engine sound
+            if (soundEnabled) {
+                sounds.engine.pause();
+                sounds.gameOver.currentTime = 0;
+                sounds.gameOver.play();
+            }
+            
+            // Show game over screen
+            if (completed) {
+                document.querySelector('.game-over-title').textContent = 'CONGRATULATIONS!';
+                document.querySelector('.game-over-score').textContent = `You completed all 100 levels! Final Score: ${score}`;
+            } else {
+                document.querySelector('.game-over-title').textContent = 'GAME OVER';
+                document.querySelector('.game-over-score').textContent = `Your Score: ${score}`;
+            }
+            gameOverScreen.classList.add('show');
+            
+            // Play voice message
+            if (completed) {
+                playVoiceMessage(9); // "Amazing driving skills!"
+            } else {
+                playVoiceMessage(9); // "Amazing driving skills!"
+            }
+        }
+
+        function restartGame() {
+            // Hide game over screen
+            gameOverScreen.classList.remove('show');
+            
+            // Reset game state
+            gameOver = false;
+            gameStarted = true;
+            
+            // Clear enemy cars
+            enemyCars.forEach(enemy => enemy.element.remove());
+            enemyCars = [];
+            
+            // Clear minimap enemies
+            minimapEnemies.forEach(enemy => enemy.remove());
+            minimapEnemies = [];
+            
+            // Clear fuel items
+            fuelItems.forEach(fuelItem => fuelItem.element.remove());
+            fuelItems = [];
+            
+            // Reset game
+            resetGame();
+            initGame();
+            
+            // Play voice message
+            playVoiceMessage(1); // "Great start! Keep going!"
+        }
+
+        function updateHUD() {
+            // Update health bar
+            healthFill.style.width = `${health}%`;
+            healthText.textContent = `${Math.floor(health)}%`;
+            
+            // Update boost meter
+            boostFill.style.width = `${boost}%`;
+            boostText.textContent = `BOOST: ${Math.floor(boost)}%`;
+            
+            // Update lap counter
+            lapValue.textContent = `${lap}/${maxLaps}`;
+            
+            // Update position
+            positionValue.textContent = `${position}/${totalCars}`;
+            
+            // Update level
+            levelValue.textContent = level;
+            
+            // Update score
+            scoreValue.textContent = score;
+            
+            // Update fuel gauge
+            fuelValue.textContent = Math.floor(fuel);
+            
+            // Change health bar color based on health
+            if (health > 60) {
+                healthFill.style.background = 'linear-gradient(to right, #2ecc71, #27ae60)';
+            } else if (health > 30) {
+                healthFill.style.background = 'linear-gradient(to right, #f1c40f, #f39c12)';
+            } else {
+                healthFill.style.background = 'linear-gradient(to right, #e74c3c, #c0392b)';
+            }
+            
+            // Change fuel gauge color based on fuel
+            if (fuel > 50) {
+                fuelValue.style.color = '#2ecc71';
+            } else if (fuel > 20) {
+                fuelValue.style.color = '#f1c40f';
+            } else {
+                fuelValue.style.color = '#e74c3c';
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+            
+            if (soundEnabled && gameStarted && !gameOver) {
+                sounds.engine.play();
+            } else {
+                sounds.engine.pause();
+            }
+        }
+
+        function unlockAchievement(id, title, description) {
+            achievements.push(id);
+            
+            // Show achievement popup
+            achievementTitle.textContent = title;
+            achievementDesc.textContent = description;
+            achievementPopup.classList.add('show');
+            
+            // Play achievement sound
+            if (soundEnabled) {
+                sounds.achievement.currentTime = 0;
+                sounds.achievement.play();
+            }
+            
+            // Hide popup after 3 seconds
+            setTimeout(() => {
+                achievementPopup.classList.remove('show');
+            }, 3000);
+            
+            // Add bonus score
+            score += 50;
+        }
+
+        function playVoiceMessage(index) {
+            if (!soundEnabled) return;
+            
+            // Show AI voice indicator
+            aiVoiceIndicator.classList.add('active');
+            
+            // In a real implementation, you would play actual voice files here
+            // For this example, we'll just show the indicator and hide it after a delay
+            
+            // Hide AI voice indicator after 2 seconds
+            setTimeout(() => {
+                aiVoiceIndicator.classList.remove('active');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
